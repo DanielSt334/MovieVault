@@ -1,12 +1,15 @@
-import { ScrollView, StatusBar, Text, TextInput, TouchableOpacity, View, KeyboardAvoidingView, StyleSheet, Platform } from "react-native";
+import { loginUser } from "../../api/auth";
+import { ScrollView, StatusBar, Text, TextInput, TouchableOpacity, View, KeyboardAvoidingView, StyleSheet, Platform, ActivityIndicator } from "react-native";
 import React, { useState } from "react";
 
 export default function LoginScreen({ navigation }) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [errors, setErrors] = useState({});
+    const [loading, setLoading] = useState(false);
+    const [serverError, setServerError] = useState('');
 
-    const handleLogin = () => {
+    const handleLogin = async () => {
         const newErrors = {};
 
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,11 +28,27 @@ export default function LoginScreen({ navigation }) {
 
         setErrors(newErrors);   
 
-         if (Object.keys(newErrors).length > 0) {
+        if (Object.keys(newErrors).length > 0) {
             return;
         }
         
-        //api
+        setLoading(true);
+        setServerError('');
+
+        try {
+            const user = await loginUser(email, password);
+
+            console.log('Login successful:', user.username);
+
+            navigation.replace('MainTabs');
+
+        } catch (error) {
+            setServerError(
+                error.message || 'Something went wrong. Please try again.'
+            );
+        } finally {
+            setLoading(false);
+        }
         
     };
     
@@ -91,14 +110,23 @@ export default function LoginScreen({ navigation }) {
                         />
                         {errors.password ? <Text style={styles.errorText}>{errors.password}</Text> : null}
 
+                        {serverError ? (
+                            <Text style={styles.errorText}>{serverError}</Text>
+                        ) : null}
+
                         <TouchableOpacity
-                            style={styles.loginButton}
+                            style={[styles.loginButton, loading && styles.disabledButton]}
                             onPress={handleLogin}
                             activeOpacity={0.8}
+                            disabled={loading}
                         >
-                            <Text style={styles.loginButtonText}>
-                                LOG IN
-                            </Text>
+                            {loading ? (
+                                <ActivityIndicator color="#101014" />
+                            ) : (
+                                <Text style={styles.loginButtonText}>
+                                    LOG IN
+                                </Text>
+                            )}
                         </TouchableOpacity>
 
                         <View style={styles.registerContainer}>
@@ -204,6 +232,9 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: 'bold',
         letterSpacing: 1,
+    },
+    disabledButton: {
+    opacity: 0.6,
     },
     registerContainer: {
         flexDirection: 'row',

@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { ActivityIndicator } from "react-native";
+import { registerUser } from "../../api/auth";
 import { KeyboardAvoidingView, Platform, StatusBar, Text, ScrollView, TouchableOpacity, View, TextInput, StyleSheet } from "react-native";
 
 export default function RegisterScreen({ navigation }) {
@@ -7,6 +9,8 @@ export default function RegisterScreen({ navigation }) {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [errors, setErrors] = useState({});
+    const [loading, setLoading] = useState(false);
+    const [serverError, setServerError] = useState('');
 
      const validateForm = () => {
         const newErrors = {};
@@ -52,12 +56,26 @@ export default function RegisterScreen({ navigation }) {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleRegister = () => {
+    const handleRegister = async () => {
         if (!validateForm()) {
             return;
         }
 
-        //api
+        setLoading(true);
+        setServerError('');
+
+        try {
+            const newUser = await registerUser(username, email, password);
+
+            alert('Account created successfully! Please log in.');
+
+            navigation.replace('Login');
+
+        } catch (error) {
+            setServerError(error.message || 'Something went wrong. Please try again.');
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -148,14 +166,23 @@ export default function RegisterScreen({ navigation }) {
                         />
                         {errors.confirmPassword ? <Text style={styles.errorText}>{errors.confirmPassword}</Text> : null}
 
+                        {serverError ? (
+                            <Text style={styles.errorText}>{serverError}</Text>
+                        ) : null}
+
                         <TouchableOpacity
-                            style={styles.registerButton}
+                            style={[styles.registerButton, loading && styles.disabledButton]}
                             onPress={handleRegister}
                             activeOpacity={0.8}
+                            disabled={loading}
                         >
-                            <Text style={styles.registerButtonText}>
-                                CREATE ACCOUNT
-                            </Text>
+                            {loading ? (
+                                <ActivityIndicator color="#101014" />
+                            ) : (
+                                <Text style={styles.registerButtonText}>
+                                    CREATE ACCOUNT
+                                </Text>
+                            )}
                         </TouchableOpacity>
 
                         <View style={styles.loginContainer}>
@@ -260,6 +287,9 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: 'bold',
         letterSpacing: 1,
+    },
+    disabledButton: {
+        opacity: 0.6,
     },
     loginContainer: {
         flexDirection: 'row',
