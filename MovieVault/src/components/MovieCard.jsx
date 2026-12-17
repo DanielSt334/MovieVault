@@ -1,5 +1,5 @@
 import { StyleSheet, TouchableOpacity, View, Image, Text } from "react-native";
-import { getPosterUrl } from "../tmdb";
+import { getPosterUrl } from "../api/tmdb";
 
 export default function MovieCard({ movie, onPress }) {
     const year = movie.release_date ? movie.release_date.substring(0, 4) : 'N/A';

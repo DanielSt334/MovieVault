@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import MovieCard from "../../components/MovieCard";
-import { getBackdropUrl, getPopularMovies, getTrendingMovies, searchMovies } from "../../tmdb";
+import MovieCard from '../../components/MovieCard';
+import { getBackdropUrl, getPopularMovies, getTrendingMovies, searchMovies } from "../../api/tmdb";
 import { View, Text, StyleSheet, ScrollView, FlatList, Image, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl, StatusBar, } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -88,7 +88,14 @@ export default function HomeScreen({ navigation }) {
                     data={movies}
                     keyExtractor={(item) => item.id.toString()}
                     renderItem={({ item }) => (
-                        <MovieCard movie={item} onPress={openMovie}/>  
+                        <MovieCard
+                            movie={item}
+                            onPress={(selectedMovie) =>
+                                navigation.navigate('MovieDetails', {
+                                    movie: selectedMovie,
+                                })
+                            }
+                    />
                     )}
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.movieList}
@@ -135,10 +142,6 @@ export default function HomeScreen({ navigation }) {
                         Discover your next favorite
                     </Text>
                 </View>
-
-                <TouchableOpacity style={styles.profileButton}>
-                    <Text style={styles.profileIcon}>👤</Text>
-                </TouchableOpacity>
             </View>
 
             <View style={styles.searchContainer}>
@@ -197,6 +200,7 @@ export default function HomeScreen({ navigation }) {
                                     <MovieCard movie={item} onPress={openMovie} />
                                 )}
                                 showsHorizontalScrollIndicator={false}
+                                contentContainerStyle={styles.movieList}
                             />
                         ) : (
                             <Text style={styles.emptyText}>
@@ -270,7 +274,7 @@ const styles = StyleSheet.create({
 
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 15,
@@ -290,6 +294,7 @@ const styles = StyleSheet.create({
 
   tagline: {
     color: '#888888',
+    textAlign: 'center',
     fontSize: 12,
     marginTop: 4,
   },
