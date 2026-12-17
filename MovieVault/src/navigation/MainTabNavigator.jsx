@@ -1,6 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View, StyleSheet, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import ProfileScreen from '../screens/profile/ProfileScreen';
 
 import HomeScreen from '../screens/home/HomeScreen';
 
@@ -75,6 +76,7 @@ export default function MainTabNavigator() {
 
             <Tab.Screen
                 name="Profile"
+                component={ProfileScreen}
                 options={{
                     tabBarLabel: 'Profile',
                     tabBarIcon: ({ color, size, focused }) => (
@@ -85,9 +87,7 @@ export default function MainTabNavigator() {
                         />
                     ),
                 }}
-            >
-                {() => <PlaceholderScreen title="My Profile" />}
-            </Tab.Screen>
+            />
         </Tab.Navigator>
     );
 }
