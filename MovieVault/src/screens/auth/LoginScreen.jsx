@@ -1,6 +1,9 @@
+import { saveSession } from "../../api/sessions";
+import { useState } from "react";
 import { loginUser } from "../../api/auth";
 import { ScrollView, StatusBar, Text, TextInput, TouchableOpacity, View, KeyboardAvoidingView, StyleSheet, Platform, ActivityIndicator } from "react-native";
-import React, { useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+
 
 export default function LoginScreen({ navigation }) {
     const [email, setEmail] = useState('');
@@ -8,6 +11,8 @@ export default function LoginScreen({ navigation }) {
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
     const [serverError, setServerError] = useState('');
+
+    const { login } = useAuth();
 
     const handleLogin = async () => {
         const newErrors = {};
@@ -38,9 +43,11 @@ export default function LoginScreen({ navigation }) {
         try {
             const user = await loginUser(email, password);
 
-            console.log('Login successful:', user.username);
+            const session = await saveSession(user);
 
-            navigation.replace('MainTabs');
+            login(session);
+
+            console.log('Login successful:', user.username);
 
         } catch (error) {
             setServerError(
