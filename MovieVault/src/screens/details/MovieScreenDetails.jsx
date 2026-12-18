@@ -1,14 +1,130 @@
 import { useEffect, useState } from "react";
 import { getBackdropUrl, getMovieDetails, getPosterUrl } from "../../api/tmdb";
 import { ActivityIndicator, ScrollView, StatusBar, TouchableOpacity, View, StyleSheet, Image, Text } from "react-native";
+import { Alert } from "react-native";
+import { useAuth } from "../../context/AuthContext";
+import { addFavorite, getFavorites, removeFavorite } from "../../api/favorites";
+import { addToWatchlist, getWatchlist, removeFromWatchlist } from "../../api/watchlist";
 
 
 export default function MovieDetailsScreen({ route, navigation }) {
     const { movie } = route.params;
 
+    const { user } = useAuth();
+
+    const [isFavorite, setIsFavorite] = useState(false);
+    const [favoriteId, setFavoriteId] = useState(null);
+    const [favoriteLoading, setFavoriteLoading] = useState(false);
+
     const [details, setDetails] = useState(movie);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+
+    const [isInWatchlist, setIsInWatchlist] = useState(false);
+    const [watchlistId, setWatchlistId] = useState(null);
+    const [watchlistLoading, setWatchlistLoading] = useState(false);
+
+    const checkWatchlist = async () => {
+        try {
+            const watchlist = await getWatchlist(user.userId);
+
+            const existingMovie = watchlist.find(
+                item => String(item.movieId) === String(movie.id)
+            );
+
+            setIsInWatchlist(!!existingMovie);
+            setWatchlistId(existingMovie ? existingMovie.id : null);
+        } catch (error) {
+            console.error('Could not check watchlist:', error);
+        }
+    };
+
+    const handleWatchlistToggle = async () => {
+        try {
+            setWatchlistLoading(true);
+
+            if (isInWatchlist && watchlistId) {
+                await removeFromWatchlist(watchlistId);
+
+                setIsInWatchlist(false);
+                setWatchlistId(null);
+
+                Alert.alert('Watchlist', 'Movie removed from your watchlist.');
+            } else {
+                const savedMovie = await addToWatchlist(user.userId, details);
+
+                if (savedMovie) {
+                    setIsInWatchlist(true);
+                    setWatchlistId(savedMovie.id);
+
+                    Alert.alert('Watchlist', 'Movie added to your watchlist!');
+                } else {
+                    await checkWatchlist();
+                    Alert.alert('Watchlist', 'This movie is already in your watchlist.');
+                }
+            }
+        } catch (error) {
+            console.error('Watchlist action failed:', error);
+            Alert.alert('Error', 'Could not update your watchlist. Please try again.');
+        } finally {
+            setWatchlistLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        checkWatchlist();
+    }, [movie.id, user.userId]);
+
+    const checkFavorite = async () => {
+        try {
+            const favorites = await getFavorites(user.userId);
+
+            const existingFavorite = favorites.find(
+                item => String(item.movieId) === String(movie.id)
+            );
+
+            setIsFavorite(!!existingFavorite);
+            setFavoriteId(existingFavorite ? existingFavorite.id : null);
+        } catch (error) {
+            console.error('Could not check favorite status:', error);
+        }
+    };
+
+    const handleFavoriteToggle = async () => {
+        try {
+            setFavoriteLoading(true);
+
+            if (isFavorite && favoriteId) {
+                await removeFavorite(favoriteId);
+
+                setIsFavorite(false);
+                setFavoriteId(null);
+
+                Alert.alert('Favorites', 'Movie removed from your favorites.');
+            } else {
+                const savedFavorite = await addFavorite(user.userId, details);
+
+                if (savedFavorite) {
+                    setIsFavorite(true);
+                    setFavoriteId(savedFavorite.id);
+
+                    Alert.alert('Favorites', 'Movie added to your favorites!');
+                } else {
+                    await checkFavorite();
+                    Alert.alert('Favorites', 'This movie is already in your favorites.');
+                }
+            }
+        } catch (error) {
+            console.error('Favorite action failed:', error);
+            Alert.alert('Error', 'Could not update your favorites. Please try again.');
+        } finally {
+            setFavoriteLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        checkFavorite();
+    }, [movie.id, user.userId]);
 
     useEffect(() => {
         loadMovieDetails();
@@ -97,6 +213,42 @@ export default function MovieDetailsScreen({ route, navigation }) {
                             ) : null}
                         </View>
                     </View>
+
+                    <TouchableOpacity
+                        style={[
+                            styles.favoriteButton,
+                            isFavorite && styles.favoriteButtonActive,
+                        ]}
+                        onPress={handleFavoriteToggle}
+                        disabled={favoriteLoading}
+                        activeOpacity={0.8}
+                    >
+                        <Text style={styles.favoriteButtonText}>
+                            {favoriteLoading
+                                ? 'PLEASE WAIT...'
+                                : isFavorite
+                                    ? '♥ ADDED TO FAVORITES'
+                                    : '♡ ADD TO FAVORITES'}
+                        </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={[
+                            styles.watchlistButton,
+                            isInWatchlist && styles.watchlistButtonActive,
+                        ]}
+                        onPress={handleWatchlistToggle}
+                        disabled={watchlistLoading}
+                        activeOpacity={0.8}
+                    >
+                        <Text style={styles.watchlistButtonText}>
+                            {watchlistLoading
+                                ? 'PLEASE WAIT...'
+                                : isInWatchlist
+                                    ? '✓ ADDED TO WATCHLIST'
+                                    : '＋ ADD TO WATCHLIST'}
+                        </Text>
+                    </TouchableOpacity>
 
                     {loading && (
                         <ActivityIndicator
@@ -261,5 +413,42 @@ const styles = StyleSheet.create({
         color: '#F5A623',
         fontSize: 12,
         fontWeight: '600',
+    },
+    favoriteButton: {
+        backgroundColor: '#F5A623',
+        paddingVertical: 15,
+        borderRadius: 12,
+        alignItems: 'center',
+        marginBottom: 25,
+    },
+    favoriteButtonActive: {
+        backgroundColor: '#29232A',
+        borderWidth: 1,
+        borderColor: '#F5A623',
+    },
+    favoriteButtonText: {
+        color: '#FFFFFF',
+        fontSize: 14,
+        fontWeight: 'bold',
+        letterSpacing: 0.5,
+    },
+    watchlistButton: {
+        backgroundColor: '#25252B',
+        paddingVertical: 15,
+        borderRadius: 12,
+        alignItems: 'center',
+        marginBottom: 25,
+        borderWidth: 1,
+        borderColor: '#555555',
+    },
+    watchlistButtonActive: {
+        backgroundColor: '#29232A',
+        borderColor: '#F5A623',
+    },
+    watchlistButtonText: {
+        color: '#FFFFFF',
+        fontSize: 14,
+        fontWeight: 'bold',
+        letterSpacing: 0.5,
     },
 });

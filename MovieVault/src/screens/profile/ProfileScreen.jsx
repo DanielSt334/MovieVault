@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     },
     bottomSection: {
         marginTop: 'auto',
-        paddingTop: 140,
+        paddingTop: 135,
     },
     footer: {
         color: '#666666',

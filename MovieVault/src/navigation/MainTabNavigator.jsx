@@ -2,8 +2,9 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View, StyleSheet, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import ProfileScreen from '../screens/profile/ProfileScreen';
-
+import FavoritesScreen from '../screens/favorites/FavoritesScreen';
 import HomeScreen from '../screens/home/HomeScreen';
+import WatchlistScreen from '../screens/watchlist/WatchlistScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -44,6 +45,7 @@ export default function MainTabNavigator() {
 
             <Tab.Screen
                 name="Watchlist"
+                component={WatchlistScreen}
                 options={{ 
                     tabBarLabel: 'Watchlist',
                     tabBarIcon: ({ color, size, focused }) => (
@@ -55,11 +57,11 @@ export default function MainTabNavigator() {
                     ),
                 }}
             >
-                {() => <PlaceholderScreen title="My Watchlist" />}
             </Tab.Screen>
 
             <Tab.Screen
                 name="Favorites"
+                component={FavoritesScreen}
                 options={{ 
                     tabBarLabel: 'Favorites',
                     tabBarIcon: ({ color, size, focused }) => (
@@ -71,7 +73,6 @@ export default function MainTabNavigator() {
                     ),
                 }}
             >
-                {() => <PlaceholderScreen title="My Favorites" />}
             </Tab.Screen>
 
             <Tab.Screen
